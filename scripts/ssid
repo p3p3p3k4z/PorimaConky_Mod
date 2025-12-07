@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# ==============================================================================
+# Script robusto para detectar Wi-Fi o Cable
+# Detecta cualquier interfaz activa (Ethernet, USB, etc.) si no hay Wi-Fi
+# ==============================================================================
+
+# 1. Intentamos obtener el nombre del Wi-Fi
+SSID_NAME=$(/sbin/iwgetid -r)
+
+# 2. Verificamos si hay conexión Wi-Fi
+if [[ "${SSID_NAME}" != "" ]]; then
+    if [[ $1 = "-i" ]]; then
+        echo "  ${SSID_NAME}"
+    else
+        echo "${SSID_NAME}"
+    fi
+
+# 3. Si NO hay Wi-Fi, comprobamos si hay ruta a internet (Cable)
+else
+    # 'ip route get 1.1.1.1' nos dice qué interfaz se usaría para salir a internet.
+    # Si devuelve texto conteniendo "dev", significa que hay conexión.
+    CHECK_CONN=$(ip route get 1.1.1.1 2>/dev/null | grep "dev")
+
+    if [[ "${CHECK_CONN}" != "" ]]; then
+        # Hay conexión a internet y no es Wi-Fi -> Asumimos Ethernet
+        if [[ $1 = "-i" ]]; then
+            # Icono de red cableada
+            echo "  Ethernet"
+        else
+            echo "Ethernet"
+        fi
+    else
+        # 4. Si no hay ruta a internet
+        echo "Desconectado"
+    fi
+fi
+
+exit
